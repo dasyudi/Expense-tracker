@@ -1,0 +1,11 @@
+**/bin/
+**/obj/
+.packages/
+.vs/
+artifacts/
+TestResults/
+*.db
+*.db-*
+*.sqlite
+*.user
+*.log

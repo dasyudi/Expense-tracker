@@ -1,0 +1,119 @@
+<Window x:Class="ExpenseTracker.App.MainWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:core="using:ExpenseTracker.Core"
+    Title="Expense tracker">
+    <Window.SystemBackdrop><MicaBackdrop /></Window.SystemBackdrop>
+    <NavigationView x:Name="Navigation" PaneDisplayMode="Left" IsBackButtonVisible="Collapsed"
+                    IsSettingsVisible="False" SelectionChanged="Navigation_SelectionChanged"
+                    AlwaysShowHeader="False" OpenPaneLength="216">
+        <NavigationView.PaneHeader>
+            <StackPanel Margin="16,20,8,24" Spacing="4">
+                <TextBlock Text="Expense tracker" FontSize="16" FontWeight="SemiBold" />
+                <TextBlock Text="个人离线账本" Style="{ThemeResource CaptionTextBlockStyle}"
+                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+            </StackPanel>
+        </NavigationView.PaneHeader>
+        <NavigationView.MenuItems>
+            <NavigationViewItem Content="我的账单" Tag="ledger" IsSelected="True"><NavigationViewItem.Icon><SymbolIcon Symbol="Document" /></NavigationViewItem.Icon></NavigationViewItem>
+            <NavigationViewItem Content="收支统计" Tag="stats"><NavigationViewItem.Icon><SymbolIcon Symbol="AllApps" /></NavigationViewItem.Icon></NavigationViewItem>
+            <NavigationViewItem Content="数据与备份" Tag="data"><NavigationViewItem.Icon><SymbolIcon Symbol="Save" /></NavigationViewItem.Icon></NavigationViewItem>
+        </NavigationView.MenuItems>
+        <NavigationView.PaneFooter>
+            <StackPanel Margin="16,8,16,20" Spacing="4">
+                <TextBlock Text="个人账本 · 日元" Style="{ThemeResource CaptionTextBlockStyle}" />
+                <TextBlock Text="本地保存，无需登录" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+            </StackPanel>
+        </NavigationView.PaneFooter>
+        <Grid x:Name="ContentRoot" Padding="28,24" RowSpacing="20">
+            <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
+            <Grid ColumnSpacing="12">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                <StackPanel Spacing="4">
+                    <TextBlock x:Name="PageTitle" Text="我的账单" Style="{ThemeResource TitleTextBlockStyle}" />
+                    <TextBlock x:Name="PageSubtitle" Text="记录日常收支，了解钱的去向。" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                </StackPanel>
+                <Button x:Name="AddButton" Grid.Column="1" Click="Add_Click" Style="{ThemeResource AccentButtonStyle}" VerticalAlignment="Center" AutomationProperties.Name="记一笔">
+                    <StackPanel Orientation="Horizontal" Spacing="8"><SymbolIcon Symbol="Add" /><TextBlock Text="记一笔" /></StackPanel>
+                </Button>
+            </Grid>
+            <InfoBar x:Name="Notice" Grid.Row="1" IsOpen="False" IsClosable="True" />
+            <Grid Grid.Row="2">
+                <Grid x:Name="LedgerPanel" RowSpacing="16">
+                    <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+                    <StackPanel Orientation="Horizontal" Spacing="12">
+                        <DatePicker x:Name="MonthPicker" DayVisible="False" DateChanged="Month_DateChanged" AutomationProperties.Name="筛选月份" />
+                        <CheckBox x:Name="AllMonths" Content="全部月份" VerticalAlignment="Center" Checked="Filters_Changed" Unchecked="Filters_Changed" />
+                    </StackPanel>
+                    <Grid Grid.Row="1" ColumnSpacing="12">
+                        <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition /><ColumnDefinition /></Grid.ColumnDefinitions>
+                        <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="8" Padding="16">
+                            <StackPanel Spacing="8"><TextBlock Text="收入" Foreground="{ThemeResource TextFillColorSecondaryBrush}" /><TextBlock x:Name="IncomeText" Text="¥0" Style="{ThemeResource SubtitleTextBlockStyle}" /></StackPanel>
+                        </Border>
+                        <Border Grid.Column="1" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="8" Padding="16">
+                            <StackPanel Spacing="8"><TextBlock Text="支出" Foreground="{ThemeResource TextFillColorSecondaryBrush}" /><TextBlock x:Name="ExpenseText" Text="¥0" Style="{ThemeResource SubtitleTextBlockStyle}" /></StackPanel>
+                        </Border>
+                        <Border Grid.Column="2" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="8" Padding="16">
+                            <StackPanel Spacing="8"><TextBlock Text="结余" Foreground="{ThemeResource TextFillColorSecondaryBrush}" /><TextBlock x:Name="BalanceText" Text="¥0" Style="{ThemeResource SubtitleTextBlockStyle}" /></StackPanel>
+                        </Border>
+                    </Grid>
+                    <Grid Grid.Row="2" ColumnSpacing="12">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="160" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                        <ComboBox x:Name="CategoryFilter" PlaceholderText="全部分类" HorizontalAlignment="Stretch" SelectionChanged="Category_Changed" AutomationProperties.Name="筛选分类" />
+                        <TextBox x:Name="SearchBox" Grid.Column="1" PlaceholderText="搜索备注" TextChanged="Search_Changed" AutomationProperties.Name="搜索账单备注" />
+                        <Button x:Name="EditButton" Grid.Column="2" Content="编辑" IsEnabled="False" Click="Edit_Click" />
+                        <Button x:Name="DeleteButton" Grid.Column="3" Content="删除" IsEnabled="False" Click="Delete_Click" />
+                    </Grid>
+                    <Grid Grid.Row="3">
+                        <ListView x:Name="EntryList" SelectionMode="Single" SelectionChanged="Entry_SelectionChanged" DoubleTapped="Entry_DoubleTapped" AutomationProperties.Name="账单明细">
+                            <ListView.ItemContainerStyle><Style TargetType="ListViewItem"><Setter Property="HorizontalContentAlignment" Value="Stretch" /><Setter Property="Padding" Value="12,10" /></Style></ListView.ItemContainerStyle>
+                            <ListView.ItemTemplate><DataTemplate x:DataType="core:LedgerEntry">
+                                <Grid ColumnSpacing="16">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="108" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                    <StackPanel Spacing="4"><TextBlock Text="{x:Bind DateText}" /><TextBlock Text="{x:Bind KindText}" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" /></StackPanel>
+                                    <StackPanel Grid.Column="1" Spacing="4"><TextBlock Text="{x:Bind Category}" FontWeight="SemiBold" /><TextBlock Text="{x:Bind Note}" TextTrimming="CharacterEllipsis" MaxLines="1" Foreground="{ThemeResource TextFillColorSecondaryBrush}" /></StackPanel>
+                                    <TextBlock Grid.Column="2" Text="{x:Bind AmountText}" VerticalAlignment="Center" FontWeight="SemiBold" />
+                                </Grid>
+                            </DataTemplate></ListView.ItemTemplate>
+                        </ListView>
+                        <StackPanel x:Name="EmptyState" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="12">
+                            <SymbolIcon Symbol="Document" HorizontalAlignment="Center" />
+                            <TextBlock Text="这里还没有账单" HorizontalAlignment="Center" Style="{ThemeResource SubtitleTextBlockStyle}" />
+                            <TextBlock Text="点击“记一笔”，或调整月份与筛选条件。" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </Grid>
+                    <Grid Grid.Row="4">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                        <TextBlock x:Name="EntryCount" VerticalAlignment="Center" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                        <Button Grid.Column="1" Content="导出当前明细 CSV" Click="Export_Click" />
+                    </Grid>
+                </Grid>
+                <ScrollViewer x:Name="StatsPanel" Visibility="Collapsed" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel Spacing="20">
+                        <TextBlock x:Name="StatsPeriod" Style="{ThemeResource SubtitleTextBlockStyle}" />
+                        <TextBlock Text="统计范围跟随“我的账单”中选择的月份，包含该月份的全部账单。" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                        <TextBlock x:Name="StatsSummary" TextWrapping="Wrap" />
+                        <TextBlock Text="支出去向" Style="{ThemeResource SubtitleTextBlockStyle}" />
+                        <StackPanel x:Name="ExpenseGroups" Spacing="16" />
+                        <TextBlock Text="收入来源" Style="{ThemeResource SubtitleTextBlockStyle}" Margin="0,12,0,0" />
+                        <StackPanel x:Name="IncomeGroups" Spacing="16" />
+                    </StackPanel>
+                </ScrollViewer>
+                <ScrollViewer x:Name="DataPanel" Visibility="Collapsed" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel Spacing="20" MaxWidth="720" HorizontalAlignment="Left">
+                        <InfoBar IsOpen="True" IsClosable="False" Severity="Informational" Title="数据保存在这台电脑" Message="无需账号。账单不会上传到网络，请定期将备份保存到其他磁盘。" />
+                        <TextBlock Text="账本位置" Style="{ThemeResource SubtitleTextBlockStyle}" />
+                        <TextBlock x:Name="DataPathText" IsTextSelectionEnabled="True" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                        <Button Content="打开数据文件夹" Click="OpenFolder_Click" />
+                        <TextBlock Text="备份与恢复" Style="{ThemeResource SubtitleTextBlockStyle}" Margin="0,12,0,0" />
+                        <TextBlock Text="备份包含所有月份的账单。恢复会替换当前账本；恢复前会自动保存一份现有账本。" TextWrapping="Wrap" />
+                        <StackPanel Orientation="Horizontal" Spacing="12"><Button Content="创建备份" Click="Backup_Click" Style="{ThemeResource AccentButtonStyle}" /><Button Content="从备份恢复" Click="Restore_Click" /></StackPanel>
+                        <TextBlock Text="关于" Style="{ThemeResource SubtitleTextBlockStyle}" Margin="0,12,0,0" />
+                        <TextBlock Text="Expense tracker 0.1.0 · 个人离线账本" />
+                        <TextBlock Text="金额以日元记账，按整数日元记录。界面跟随 Windows 的深浅色设置。" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    </StackPanel>
+                </ScrollViewer>
+            </Grid>
+        </Grid>
+    </NavigationView>
+</Window>
