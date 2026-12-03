@@ -16,7 +16,7 @@ public sealed class LedgerStore
         using var command = connection.CreateCommand();
         command.CommandText = "PRAGMA user_version;";
         var version = Convert.ToInt32(command.ExecuteScalar());
-        if (version > 1) throw new InvalidDataException("此账本由较新版本创建，请更新 ExpenseTracker 后打开。");
+        if (version > 1) throw new InvalidDataException("不支持此账本版本。");
         command.CommandText = """
             CREATE TABLE IF NOT EXISTS entries (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -78,7 +78,7 @@ public sealed class LedgerStore
         command.Parameters.AddWithValue("$category", entry.Category.Trim());
         command.Parameters.AddWithValue("$amount", entry.AmountYen);
         command.Parameters.AddWithValue("$note", entry.Note.Trim());
-        return Convert.ToInt64(command.ExecuteScalar() ?? throw new InvalidOperationException("这条账单已不存在，请刷新后重试。"));
+        return Convert.ToInt64(command.ExecuteScalar() ?? throw new InvalidOperationException("账单不存在。"));
     }
 
     private static void Validate(LedgerEntry entry)
@@ -96,7 +96,7 @@ public sealed class LedgerStore
         using var command = connection.CreateCommand();
         command.CommandText = "DELETE FROM entries WHERE id=$id;";
         command.Parameters.AddWithValue("$id", id);
-        if (command.ExecuteNonQuery() != 1) throw new InvalidOperationException("这条账单已不存在，请刷新后重试。");
+        if (command.ExecuteNonQuery() != 1) throw new InvalidOperationException("账单不存在。");
     }
 
     public void Backup(string destination)
@@ -135,7 +135,7 @@ public sealed class LedgerStore
     private void EnsureDifferentPath(string path)
     {
         if (string.Equals(Path.GetFullPath(path), DatabasePath, StringComparison.OrdinalIgnoreCase))
-            throw new ArgumentException("请选择账本数据文件以外的备份路径。");
+            throw new ArgumentException("备份路径与账本路径相同。");
     }
 
     private static void ValidateBackup(string path)

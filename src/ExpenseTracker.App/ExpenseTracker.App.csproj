@@ -13,7 +13,7 @@
     <SelfContained>false</SelfContained>
     <AssemblyName>ExpenseTracker</AssemblyName>
     <Product>Expense tracker</Product>
-    <Description>本地离线个人账本</Description>
+    <Description>Expense tracker</Description>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.WindowsAppSDK" Version="2.7.0" />

@@ -21,6 +21,8 @@ public sealed partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        ExtendsContentIntoTitleBar = true;
+        SetTitleBar(AppTitleBar);
         AppWindow.Resize(new Windows.Graphics.SizeInt32(1160, 820));
         if (AppWindow.Presenter is Microsoft.UI.Windowing.OverlappedPresenter presenter)
         {
@@ -31,7 +33,7 @@ public sealed partial class MainWindow : Window
         ContentRoot.Loaded += OnLoaded;
     }
 
-    private async void OnLoaded(object sender, RoutedEventArgs e)
+    private void OnLoaded(object sender, RoutedEventArgs e)
     {
         ContentRoot.Loaded -= OnLoaded;
         try
@@ -49,7 +51,6 @@ public sealed partial class MainWindow : Window
         {
             AddButton.IsEnabled = false;
             ShowError(exception);
-            await ShowMessage("无法打开账本", "请检查数据文件夹权限或磁盘空间。\n" + exception.Message);
         }
     }
 
@@ -85,7 +86,7 @@ public sealed partial class MainWindow : Window
             ExpenseText.Text = $"¥{expense:N0}";
             BalanceText.Text = $"¥{income - expense:N0}";
             EmptyState.Visibility = visibleEntries.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-            EntryCount.Text = $"当前筛选共 {visibleEntries.Count} 笔";
+            EntryCount.Text = $"{visibleEntries.Count} 笔";
             RefreshStats();
         }
         catch (Exception exception) { ShowError(exception); }
@@ -129,8 +130,9 @@ public sealed partial class MainWindow : Window
         DataPanel.Visibility = tag == "data" ? Visibility.Visible : Visibility.Collapsed;
         AddButton.Visibility = tag == "data" ? Visibility.Collapsed : Visibility.Visible;
         PageTitle.Text = tag switch { "stats" => "收支统计", "data" => "数据与备份", _ => "我的账单" };
-        PageSubtitle.Text = tag switch { "stats" => "看见每一份收入与支出的构成。", "data" => "妥善保存你的每一笔记录。", _ => "记录日常收支，了解钱的去向。" };
     }
+
+    private void TitleBar_PaneToggleRequested(TitleBar sender, object args) => Navigation.IsPaneOpen = !Navigation.IsPaneOpen;
 
     private void Filters_Changed(object sender, RoutedEventArgs e) => Refresh();
     private void Month_DateChanged(object sender, DatePickerValueChangedEventArgs e) => Refresh();
@@ -149,8 +151,8 @@ public sealed partial class MainWindow : Window
         try
         {
             var type = new ComboBox { Header = "收支类型", ItemsSource = new[] { "支出", "收入" }, SelectedIndex = entry?.Kind == EntryKind.Income ? 1 : 0, HorizontalAlignment = HorizontalAlignment.Stretch };
-            var amount = new TextBox { Header = "金额（日元）", PlaceholderText = "例如 1200", Text = entry is null ? "" : (entry.AmountYen).ToString("F0", CultureInfo.InvariantCulture), MaxLength = 16, InputScope = new InputScope { Names = { new InputScopeName { NameValue = InputScopeNameValue.Number } } } };
-            var category = new ComboBox { Header = "分类（可输入自定义分类）", IsEditable = true, HorizontalAlignment = HorizontalAlignment.Stretch };
+            var amount = new TextBox { Header = "金额（日元）", Text = entry is null ? "" : (entry.AmountYen).ToString("F0", CultureInfo.InvariantCulture), MaxLength = 16, InputScope = new InputScope { Names = { new InputScopeName { NameValue = InputScopeNameValue.Number } } } };
+            var category = new ComboBox { Header = "分类", IsEditable = true, HorizontalAlignment = HorizontalAlignment.Stretch };
             void UpdateCategories()
             {
                 var kind = type.SelectedIndex == 1 ? EntryKind.Income : EntryKind.Expense;
@@ -162,7 +164,7 @@ public sealed partial class MainWindow : Window
             if (entry is not null) category.Text = entry.Category;
             type.SelectionChanged += (_, _) => UpdateCategories();
             var date = new CalendarDatePicker { Header = "日期", DateFormat = "{year.full}-{month.integer(2)}-{day.integer(2)}", Date = new DateTimeOffset((entry?.Date ?? DateOnly.FromDateTime(DateTime.Today)).ToDateTime(TimeOnly.MinValue)), HorizontalAlignment = HorizontalAlignment.Stretch };
-            var note = new TextBox { Header = "备注（选填）", PlaceholderText = "这笔钱用在了哪里？", Text = entry?.Note ?? "", AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, MaxLength = 500, MaxHeight = 112 };
+            var note = new TextBox { Header = "备注", Text = entry?.Note ?? "", AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, MaxLength = 500, MaxHeight = 112 };
             var error = new InfoBar { Severity = InfoBarSeverity.Error, IsClosable = false, IsOpen = false };
             var fields = new StackPanel { Spacing = 14, MinWidth = 320 };
             foreach (var field in new FrameworkElement[] { type, amount, category, date, note, error }) fields.Children.Add(field);
@@ -172,7 +174,7 @@ public sealed partial class MainWindow : Window
             {
                 try
                 {
-                    if (date.Date is null) throw new ArgumentException("请选择日期。");
+                    if (date.Date is null) throw new ArgumentException("日期无效。");
                     var categoryText = category.Text?.Trim() ?? "";
                     if (categoryText.Length == 0) categoryText = category.SelectedItem as string ?? "";
                     store.Save(new LedgerEntry(entry?.Id ?? 0, DateOnly.FromDateTime(date.Date.Value.DateTime), type.SelectedIndex == 1 ? EntryKind.Income : EntryKind.Expense, categoryText, Money.ParseYen(amount.Text), note.Text));
@@ -184,7 +186,6 @@ public sealed partial class MainWindow : Window
             if (saved)
             {
                 RefreshCategories(); Refresh();
-                ShowNotice("已保存", "账单已保存；列表按当前月份和筛选条件显示。", InfoBarSeverity.Success);
             }
         }
         catch (Exception exception) { ShowError(exception); }
@@ -197,8 +198,8 @@ public sealed partial class MainWindow : Window
         dialogOpen = true;
         try
         {
-            var dialog = new ContentDialog { XamlRoot = ContentRoot.XamlRoot, Title = "删除这笔账单？", Content = $"{entry.DateText} · {entry.Category} · {entry.AmountText}\n删除后无法撤销。", PrimaryButtonText = "删除", CloseButtonText = "取消", DefaultButton = ContentDialogButton.Close };
-            if (await dialog.ShowAsync() == ContentDialogResult.Primary) { store.Delete(entry.Id); RefreshCategories(); Refresh(); ShowNotice("已删除", "账单已删除。", InfoBarSeverity.Success); }
+            var dialog = new ContentDialog { XamlRoot = ContentRoot.XamlRoot, Title = "删除账单", Content = $"{entry.DateText} · {entry.Category} · {entry.AmountText}", PrimaryButtonText = "删除", CloseButtonText = "取消", DefaultButton = ContentDialogButton.Close };
+            if (await dialog.ShowAsync() == ContentDialogResult.Primary) { store.Delete(entry.Id); RefreshCategories(); Refresh(); }
         }
         catch (Exception exception) { ShowError(exception); }
         finally { dialogOpen = false; }
@@ -221,7 +222,6 @@ public sealed partial class MainWindow : Window
             var file = await SavePicker(".csv", $"Expense-tracker-{DateTime.Now:yyyyMMdd-HHmmss}", "CSV 账单").PickSaveFileAsync();
             if (file is null) return;
             LedgerStore.ExportCsv(snapshot, file.Path);
-            ShowNotice("导出完成", $"已导出 {snapshot.Count} 笔账单：{file.Path}", InfoBarSeverity.Success);
         }
         catch (Exception exception) { ShowError(exception); }
     }
@@ -234,7 +234,6 @@ public sealed partial class MainWindow : Window
             var file = await SavePicker(".db", $"Expense-tracker-backup-{DateTime.Now:yyyyMMdd-HHmmss}", "账本备份").PickSaveFileAsync();
             if (file is null) return;
             store.Backup(file.Path);
-            ShowNotice("备份完成", file.Path, InfoBarSeverity.Success);
         }
         catch (Exception exception) { ShowError(exception); }
     }
@@ -250,11 +249,10 @@ public sealed partial class MainWindow : Window
             InitializeWithWindow.Initialize(picker, WindowNative.GetWindowHandle(this));
             var file = await picker.PickSingleFileAsync();
             if (file is null) return;
-            var dialog = new ContentDialog { XamlRoot = ContentRoot.XamlRoot, Title = "从备份恢复账本？", Content = $"将使用以下备份替换所有账单：\n{file.Path}\n\n恢复前会校验备份，并自动备份当前账本。", PrimaryButtonText = "恢复", CloseButtonText = "取消", DefaultButton = ContentDialogButton.Close };
+            var dialog = new ContentDialog { XamlRoot = ContentRoot.XamlRoot, Title = "恢复账本", Content = file.Path, PrimaryButtonText = "恢复", CloseButtonText = "取消", DefaultButton = ContentDialogButton.Close };
             if (await dialog.ShowAsync() != ContentDialogResult.Primary) return;
-            var safety = store.Restore(file.Path);
+            store.Restore(file.Path);
             RefreshCategories(); Refresh();
-            ShowNotice("恢复完成", $"恢复前的账本已保存到：{safety}", InfoBarSeverity.Success);
         }
         catch (Exception exception) { ShowError(exception); }
         finally { dialogOpen = false; }
@@ -267,13 +265,8 @@ public sealed partial class MainWindow : Window
         catch (Exception exception) { ShowError(exception); }
     }
 
-    private void ShowError(Exception exception) => ShowNotice("操作未完成", exception.Message, InfoBarSeverity.Error);
-    private void ShowNotice(string title, string message, InfoBarSeverity severity)
+    private void ShowError(Exception exception)
     {
-        Notice.Title = title; Notice.Message = message; Notice.Severity = severity; Notice.IsOpen = true;
-    }
-    private async Task ShowMessage(string title, string message)
-    {
-        await new ContentDialog { XamlRoot = ContentRoot.XamlRoot, Title = title, Content = message, CloseButtonText = "关闭" }.ShowAsync();
+        Notice.Title = "错误"; Notice.Message = exception.Message; Notice.Severity = InfoBarSeverity.Error; Notice.IsOpen = true;
     }
 }

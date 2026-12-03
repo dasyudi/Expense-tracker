@@ -19,7 +19,7 @@ public static class Money
     {
         if (!long.TryParse(text.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out var amount)
             || amount <= 0 || amount > MaxYen)
-            throw new ArgumentException("请输入整数日元金额，范围为 1 至 999,999,999，不含小数或千位分隔符。");
+            throw new ArgumentException("金额须为 ¥1–¥999,999,999 的整数。");
         return amount;
     }
 }

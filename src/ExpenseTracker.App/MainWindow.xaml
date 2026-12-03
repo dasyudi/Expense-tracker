@@ -4,35 +4,22 @@
     xmlns:core="using:ExpenseTracker.Core"
     Title="Expense tracker">
     <Window.SystemBackdrop><MicaBackdrop /></Window.SystemBackdrop>
-    <NavigationView x:Name="Navigation" PaneDisplayMode="Left" IsBackButtonVisible="Collapsed"
+    <Grid>
+    <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
+    <TitleBar x:Name="AppTitleBar" Title="Expense tracker" IsPaneToggleButtonVisible="True" PaneToggleRequested="TitleBar_PaneToggleRequested" />
+    <NavigationView x:Name="Navigation" Grid.Row="1" PaneDisplayMode="Left" IsBackButtonVisible="Collapsed"
                     IsSettingsVisible="False" SelectionChanged="Navigation_SelectionChanged"
-                    AlwaysShowHeader="False" OpenPaneLength="216">
-        <NavigationView.PaneHeader>
-            <StackPanel Margin="16,20,8,24" Spacing="4">
-                <TextBlock Text="Expense tracker" FontSize="16" FontWeight="SemiBold" />
-                <TextBlock Text="个人离线账本" Style="{ThemeResource CaptionTextBlockStyle}"
-                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-            </StackPanel>
-        </NavigationView.PaneHeader>
+                    AlwaysShowHeader="False" OpenPaneLength="216" IsPaneToggleButtonVisible="False" IsTitleBarAutoPaddingEnabled="False">
         <NavigationView.MenuItems>
             <NavigationViewItem Content="我的账单" Tag="ledger" IsSelected="True"><NavigationViewItem.Icon><SymbolIcon Symbol="Document" /></NavigationViewItem.Icon></NavigationViewItem>
             <NavigationViewItem Content="收支统计" Tag="stats"><NavigationViewItem.Icon><SymbolIcon Symbol="AllApps" /></NavigationViewItem.Icon></NavigationViewItem>
             <NavigationViewItem Content="数据与备份" Tag="data"><NavigationViewItem.Icon><SymbolIcon Symbol="Save" /></NavigationViewItem.Icon></NavigationViewItem>
         </NavigationView.MenuItems>
-        <NavigationView.PaneFooter>
-            <StackPanel Margin="16,8,16,20" Spacing="4">
-                <TextBlock Text="个人账本 · 日元" Style="{ThemeResource CaptionTextBlockStyle}" />
-                <TextBlock Text="本地保存，无需登录" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-            </StackPanel>
-        </NavigationView.PaneFooter>
         <Grid x:Name="ContentRoot" Padding="28,24" RowSpacing="20">
             <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
             <Grid ColumnSpacing="12">
                 <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                <StackPanel Spacing="4">
-                    <TextBlock x:Name="PageTitle" Text="我的账单" Style="{ThemeResource TitleTextBlockStyle}" />
-                    <TextBlock x:Name="PageSubtitle" Text="记录日常收支，了解钱的去向。" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
-                </StackPanel>
+                <TextBlock x:Name="PageTitle" Text="我的账单" Style="{ThemeResource TitleTextBlockStyle}" />
                 <Button x:Name="AddButton" Grid.Column="1" Click="Add_Click" Style="{ThemeResource AccentButtonStyle}" VerticalAlignment="Center" AutomationProperties.Name="记一笔">
                     <StackPanel Orientation="Horizontal" Spacing="8"><SymbolIcon Symbol="Add" /><TextBlock Text="记一笔" /></StackPanel>
                 </Button>
@@ -78,8 +65,7 @@
                         </ListView>
                         <StackPanel x:Name="EmptyState" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="12">
                             <SymbolIcon Symbol="Document" HorizontalAlignment="Center" />
-                            <TextBlock Text="这里还没有账单" HorizontalAlignment="Center" Style="{ThemeResource SubtitleTextBlockStyle}" />
-                            <TextBlock Text="点击“记一笔”，或调整月份与筛选条件。" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                            <TextBlock Text="暂无账单" HorizontalAlignment="Center" Style="{ThemeResource SubtitleTextBlockStyle}" />
                         </StackPanel>
                     </Grid>
                     <Grid Grid.Row="4">
@@ -91,7 +77,6 @@
                 <ScrollViewer x:Name="StatsPanel" Visibility="Collapsed" HorizontalScrollBarVisibility="Disabled">
                     <StackPanel Spacing="20">
                         <TextBlock x:Name="StatsPeriod" Style="{ThemeResource SubtitleTextBlockStyle}" />
-                        <TextBlock Text="统计范围跟随“我的账单”中选择的月份，包含该月份的全部账单。" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                         <TextBlock x:Name="StatsSummary" TextWrapping="Wrap" />
                         <TextBlock Text="支出去向" Style="{ThemeResource SubtitleTextBlockStyle}" />
                         <StackPanel x:Name="ExpenseGroups" Spacing="16" />
@@ -101,19 +86,17 @@
                 </ScrollViewer>
                 <ScrollViewer x:Name="DataPanel" Visibility="Collapsed" HorizontalScrollBarVisibility="Disabled">
                     <StackPanel Spacing="20" MaxWidth="720" HorizontalAlignment="Left">
-                        <InfoBar IsOpen="True" IsClosable="False" Severity="Informational" Title="数据保存在这台电脑" Message="无需账号。账单不会上传到网络，请定期将备份保存到其他磁盘。" />
                         <TextBlock Text="账本位置" Style="{ThemeResource SubtitleTextBlockStyle}" />
                         <TextBlock x:Name="DataPathText" IsTextSelectionEnabled="True" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                         <Button Content="打开数据文件夹" Click="OpenFolder_Click" />
                         <TextBlock Text="备份与恢复" Style="{ThemeResource SubtitleTextBlockStyle}" Margin="0,12,0,0" />
-                        <TextBlock Text="备份包含所有月份的账单。恢复会替换当前账本；恢复前会自动保存一份现有账本。" TextWrapping="Wrap" />
                         <StackPanel Orientation="Horizontal" Spacing="12"><Button Content="创建备份" Click="Backup_Click" Style="{ThemeResource AccentButtonStyle}" /><Button Content="从备份恢复" Click="Restore_Click" /></StackPanel>
                         <TextBlock Text="关于" Style="{ThemeResource SubtitleTextBlockStyle}" Margin="0,12,0,0" />
-                        <TextBlock Text="Expense tracker 0.1.0 · 个人离线账本" />
-                        <TextBlock Text="金额以日元记账，按整数日元记录。界面跟随 Windows 的深浅色设置。" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                        <TextBlock Text="Expense tracker 0.1.1" />
                     </StackPanel>
                 </ScrollViewer>
             </Grid>
         </Grid>
     </NavigationView>
+    </Grid>
 </Window>

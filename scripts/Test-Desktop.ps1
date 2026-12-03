@@ -8,6 +8,8 @@ using System;
 using System.Runtime.InteropServices;
 public static class DesktopWindow {
     [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr handle);
+    [DllImport("user32.dll")] public static extern IntPtr SendMessage(IntPtr handle, int message, IntPtr wParam, IntPtr lParam);
+    [DllImport("user32.dll")] public static extern uint GetDpiForWindow(IntPtr handle);
 }
 '@
 
@@ -99,14 +101,35 @@ function Select-Entry([string]$Note = '桌面验证午餐') {
     Activate-Control $item
 }
 
+function Test-WindowChrome {
+    $windowPattern = $script:rootElement.GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern)
+    $windowPattern.SetWindowVisualState([System.Windows.Automation.WindowVisualState]::Maximized)
+    Wait-For { $windowPattern.Current.WindowVisualState -eq [System.Windows.Automation.WindowVisualState]::Maximized } 'maximize' | Out-Null
+    Save-Screenshot '06-maximized'
+    $windowPattern.SetWindowVisualState([System.Windows.Automation.WindowVisualState]::Minimized)
+    Wait-For { $windowPattern.Current.WindowVisualState -eq [System.Windows.Automation.WindowVisualState]::Minimized } 'minimize' | Out-Null
+    $windowPattern.SetWindowVisualState([System.Windows.Automation.WindowVisualState]::Normal)
+    Wait-For { $windowPattern.Current.WindowVisualState -eq [System.Windows.Automation.WindowVisualState]::Normal } 'restore' | Out-Null
+    [DesktopWindow]::SetForegroundWindow($script:appProcess.MainWindowHandle) | Out-Null
+    Start-Sleep -Milliseconds 400
+    $bounds = $script:rootElement.Current.BoundingRectangle
+    $scale = [DesktopWindow]::GetDpiForWindow($script:appProcess.MainWindowHandle) / 96.0
+    $hitY = [int]($bounds.Y + 24 * $scale)
+    $hitX = [int]($bounds.X + $bounds.Width / 2)
+    $coordinates = [IntPtr](($hitY -shl 16) -bor ($hitX -band 0xffff))
+    $hit = [DesktopWindow]::SendMessage($script:appProcess.MainWindowHandle, 0x0084, [IntPtr]::Zero, $coordinates).ToInt32()
+    if ($hit -ne 2) { throw "Title bar is not draggable. Hit-test returned $hit." }
+}
+
 try {
     Start-App
+    Test-WindowChrome
     Save-Screenshot '01-empty'
     Activate-Control (Get-Control '记一笔' ([System.Windows.Automation.ControlType]::Button))
     Set-Text '金额（日元）' '1200.5'
-    Set-Text '备注（选填）' '桌面验证午餐'
+    Set-Text '备注' '桌面验证午餐'
     Activate-Control (Get-Control '保存' ([System.Windows.Automation.ControlType]::Button))
-    Get-Control '请输入整数日元金额，范围为 1 至 999,999,999，不含小数或千位分隔符。' | Out-Null
+    Get-Control '金额须为 ¥1–¥999,999,999 的整数。' | Out-Null
     Set-Text '金额（日元）' '1200'
     Save-Screenshot '02-editor'
     Activate-Control (Get-Control '保存' ([System.Windows.Automation.ControlType]::Button))
@@ -121,17 +144,17 @@ try {
     $kind.GetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern).Expand()
     Activate-Control (Get-Control '收入' ([System.Windows.Automation.ControlType]::ListItem))
     Set-Text '金额（日元）' '300000'
-    $category = Get-Control '分类（可输入自定义分类）' ([System.Windows.Automation.ControlType]::ComboBox)
+    $category = Get-Control '分类' ([System.Windows.Automation.ControlType]::ComboBox)
     $editCondition = [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::ControlTypeProperty, [System.Windows.Automation.ControlType]::Edit)
     $categoryEditor = $category.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $editCondition)
     $categoryEditor.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue('固定收入')
-    Set-Text '备注（选填）' '桌面验证工资'
+    Set-Text '备注' '桌面验证工资'
     Activate-Control (Get-Control '保存' ([System.Windows.Automation.ControlType]::Button))
     Get-Control '+ ¥300,000' ([System.Windows.Automation.ControlType]::Text) | Out-Null
     Get-Control '固定收入' ([System.Windows.Automation.ControlType]::Text) | Out-Null
     Save-Screenshot '03-ledger'
     Set-Text '搜索账单备注' '没有这条账单'
-    Get-Control '这里还没有账单' ([System.Windows.Automation.ControlType]::Text) | Out-Null
+    Get-Control '暂无账单' ([System.Windows.Automation.ControlType]::Text) | Out-Null
     Set-Text '搜索账单备注' ''
     Activate-Control (Get-Control '收支统计')
     Get-Control '餐饮    ¥1,500    (100.0%)' ([System.Windows.Automation.ControlType]::Text) | Out-Null
@@ -144,15 +167,15 @@ try {
     Get-Control '桌面验证午餐' ([System.Windows.Automation.ControlType]::Text) | Out-Null
     Select-Entry
     Activate-Control (Get-Control '删除' ([System.Windows.Automation.ControlType]::Button))
-    Get-Control '删除这笔账单？' | Out-Null
+    Get-Control '删除账单' | Out-Null
     Activate-Control (Get-Control '删除' ([System.Windows.Automation.ControlType]::Button))
     Get-Control '桌面验证工资' ([System.Windows.Automation.ControlType]::Text) | Out-Null
     Select-Entry '桌面验证工资'
     Activate-Control (Get-Control '删除' ([System.Windows.Automation.ControlType]::Button))
-    Get-Control '删除这笔账单？' | Out-Null
+    Get-Control '删除账单' | Out-Null
     Activate-Control (Get-Control '删除' ([System.Windows.Automation.ControlType]::Button))
-    Get-Control '这里还没有账单' ([System.Windows.Automation.ControlType]::Text) | Out-Null
-    Write-Output 'PASS: launch, JPY validation, expense/income creation, custom category, edit, filter, statistics, backup page, restart persistence, delete.'
+    Get-Control '暂无账单' ([System.Windows.Automation.ControlType]::Text) | Out-Null
+    Write-Output 'PASS: integrated title bar drag region, maximize/minimize/restore, launch, JPY validation, expense/income creation, custom category, edit, filter, statistics, backup page, restart persistence, delete.'
     Write-Output "Screenshots: $artifactDirectory"
 } catch {
     if ($script:rootElement) {
