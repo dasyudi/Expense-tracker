@@ -157,7 +157,7 @@ try {
     Get-Control '暂无账单' ([System.Windows.Automation.ControlType]::Text) | Out-Null
     Set-Text '搜索账单备注' ''
     Activate-Control (Get-Control '收支统计')
-    Get-Control '餐饮    ¥1,500    (100.0%)' ([System.Windows.Automation.ControlType]::Text) | Out-Null
+    Get-Control '餐饮    − ¥1,500    (100.0%)' ([System.Windows.Automation.ControlType]::Text) | Out-Null
     Save-Screenshot '04-statistics'
     Activate-Control (Get-Control '数据与备份')
     Get-Control '创建备份' ([System.Windows.Automation.ControlType]::Button) | Out-Null

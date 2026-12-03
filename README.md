@@ -5,6 +5,7 @@
 ## 功能
 
 - 收入和支出的新增、编辑、删除；支持日期、分类、自定义分类及备注。
+- 收入显示绿色加号，支出显示红色减号。
 - 按月份、分类和备注筛选；按当前筛选汇总收入、支出及结余。
 - 收支统计页展示所选月份的全部账单和分类占比。
 - 仅使用日元，金额为 **1 至 999,999,999 的整数**，无货币换算。
@@ -50,7 +51,7 @@ powershell.exe -NoProfile -File scripts/Test-Desktop.ps1
 发布目录：
 
 ```powershell
-dotnet publish src/ExpenseTracker.App/ExpenseTracker.App.csproj -c Release -p:Platform=x64 --self-contained false -o artifacts/Expense-tracker-0.1.1-win-x64
+dotnet publish src/ExpenseTracker.App/ExpenseTracker.App.csproj -c Release -p:Platform=x64 --self-contained false -o artifacts/Expense-tracker-0.1.2-win-x64
 ```
 
 ## 目录

@@ -82,8 +82,8 @@ public sealed partial class MainWindow : Window
             EntryList.ItemsSource = visibleEntries;
             var income = visibleEntries.Where(x => x.Kind == EntryKind.Income).Sum(x => (decimal)x.AmountYen);
             var expense = visibleEntries.Where(x => x.Kind == EntryKind.Expense).Sum(x => (decimal)x.AmountYen);
-            IncomeText.Text = $"¥{income:N0}";
-            ExpenseText.Text = $"¥{expense:N0}";
+            IncomeText.Text = $"+ ¥{income:N0}";
+            ExpenseText.Text = $"− ¥{expense:N0}";
             BalanceText.Text = $"¥{income - expense:N0}";
             EmptyState.Visibility = visibleEntries.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
             EntryCount.Text = $"{visibleEntries.Count} 笔";
@@ -99,12 +99,14 @@ public sealed partial class MainWindow : Window
         StatsPeriod.Text = SelectedMonth is { } month ? month.ToString("yyyy 年 MM 月", CultureInfo.InvariantCulture) : "全部月份";
         var income = entries.Where(x => x.Kind == EntryKind.Income).Sum(x => (decimal)x.AmountYen);
         var expense = entries.Where(x => x.Kind == EntryKind.Expense).Sum(x => (decimal)x.AmountYen);
-        StatsSummary.Text = $"收入 ¥{income:N0}    ·    支出 ¥{expense:N0}    ·    结余 ¥{income - expense:N0}";
-        FillGroups(ExpenseGroups, entries.Where(x => x.Kind == EntryKind.Expense));
-        FillGroups(IncomeGroups, entries.Where(x => x.Kind == EntryKind.Income));
+        StatsIncome.Text = $"收入 + ¥{income:N0}";
+        StatsExpense.Text = $"支出 − ¥{expense:N0}";
+        StatsBalance.Text = $"结余 ¥{income - expense:N0}";
+        FillGroups(ExpenseGroups, entries.Where(x => x.Kind == EntryKind.Expense), EntryKind.Expense);
+        FillGroups(IncomeGroups, entries.Where(x => x.Kind == EntryKind.Income), EntryKind.Income);
     }
 
-    private static void FillGroups(StackPanel panel, IEnumerable<LedgerEntry> entries)
+    private static void FillGroups(StackPanel panel, IEnumerable<LedgerEntry> entries, EntryKind kind)
     {
         panel.Children.Clear();
         var groups = entries.GroupBy(x => x.Category).Select(g => new { Category = g.Key, Yen = g.Sum(x => (decimal)x.AmountYen) }).OrderByDescending(g => g.Yen).ToList();
@@ -113,7 +115,12 @@ public sealed partial class MainWindow : Window
         foreach (var group in groups)
         {
             var stack = new StackPanel { Spacing = 6 };
-            stack.Children.Add(new TextBlock { Text = $"{group.Category}    ¥{group.Yen:N0}    ({group.Yen / total:P1})", TextWrapping = TextWrapping.Wrap });
+            stack.Children.Add(new TextBlock
+            {
+                Text = $"{group.Category}    {(kind == EntryKind.Income ? "+" : "−")} ¥{group.Yen:N0}    ({group.Yen / total:P1})",
+                Style = (Style)Application.Current.Resources[kind == EntryKind.Income ? "IncomeAmountStyle" : "ExpenseAmountStyle"],
+                TextWrapping = TextWrapping.Wrap
+            });
             var progress = new ProgressBar { Minimum = 0, Maximum = 100, Value = (double)(group.Yen / total * 100) };
             Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(progress, $"{group.Category}占比");
             stack.Children.Add(progress);

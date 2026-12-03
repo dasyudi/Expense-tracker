@@ -6,6 +6,8 @@ public enum EntryKind { Expense, Income }
 
 public sealed record LedgerEntry(long Id, DateOnly Date, EntryKind Kind, string Category, long AmountYen, string Note)
 {
+    public bool IsIncome => Kind == EntryKind.Income;
+    public bool IsExpense => Kind == EntryKind.Expense;
     public string DateText => Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
     public string KindText => Kind == EntryKind.Income ? "收入" : "支出";
     public string AmountText => $"{(Kind == EntryKind.Income ? "+" : "−")} ¥{AmountYen:N0}";
