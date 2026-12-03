@@ -10,7 +10,8 @@ public sealed record LedgerEntry(long Id, DateOnly Date, EntryKind Kind, string 
     public bool IsExpense => Kind == EntryKind.Expense;
     public string DateText => Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
     public string KindText => Kind == EntryKind.Income ? "收入" : "支出";
-    public string AmountText => $"{(Kind == EntryKind.Income ? "+" : "−")} ¥{AmountYen:N0}";
+    public string AmountValueText => $"¥{AmountYen:N0}";
+    public string AmountText => $"{(Kind == EntryKind.Income ? "+" : "−")} {AmountValueText}";
 }
 
 public static class Money

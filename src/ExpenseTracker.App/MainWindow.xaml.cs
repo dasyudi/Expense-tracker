@@ -3,6 +3,8 @@ using System.Diagnostics;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
+using Microsoft.UI.Xaml.Data;
+using ExpenseTracker.App.Controls;
 using ExpenseTracker.Core;
 using Windows.Storage.Pickers;
 using WinRT.Interop;
@@ -82,8 +84,8 @@ public sealed partial class MainWindow : Window
             EntryList.ItemsSource = visibleEntries;
             var income = visibleEntries.Where(x => x.Kind == EntryKind.Income).Sum(x => (decimal)x.AmountYen);
             var expense = visibleEntries.Where(x => x.Kind == EntryKind.Expense).Sum(x => (decimal)x.AmountYen);
-            IncomeText.Text = $"+ ¥{income:N0}";
-            ExpenseText.Text = $"− ¥{expense:N0}";
+            IncomeText.Text = $"¥{income:N0}";
+            ExpenseText.Text = $"¥{expense:N0}";
             BalanceText.Text = $"¥{income - expense:N0}";
             EmptyState.Visibility = visibleEntries.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
             EntryCount.Text = $"{visibleEntries.Count} 笔";
@@ -99,8 +101,8 @@ public sealed partial class MainWindow : Window
         StatsPeriod.Text = SelectedMonth is { } month ? month.ToString("yyyy 年 MM 月", CultureInfo.InvariantCulture) : "全部月份";
         var income = entries.Where(x => x.Kind == EntryKind.Income).Sum(x => (decimal)x.AmountYen);
         var expense = entries.Where(x => x.Kind == EntryKind.Expense).Sum(x => (decimal)x.AmountYen);
-        StatsIncome.Text = $"收入 + ¥{income:N0}";
-        StatsExpense.Text = $"支出 − ¥{expense:N0}";
+        StatsIncome.Text = $"¥{income:N0}";
+        StatsExpense.Text = $"¥{expense:N0}";
         StatsBalance.Text = $"结余 ¥{income - expense:N0}";
         FillGroups(ExpenseGroups, entries.Where(x => x.Kind == EntryKind.Expense), EntryKind.Expense);
         FillGroups(IncomeGroups, entries.Where(x => x.Kind == EntryKind.Income), EntryKind.Income);
@@ -115,12 +117,18 @@ public sealed partial class MainWindow : Window
         foreach (var group in groups)
         {
             var stack = new StackPanel { Spacing = 6 };
-            stack.Children.Add(new TextBlock
+            var amount = new SignedAmount { Text = $"¥{group.Yen:N0}", IsIncome = kind == EntryKind.Income };
+            var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12 };
+            var category = new TextBlock { Text = group.Category, TextLineBounds = TextLineBounds.Tight, VerticalAlignment = VerticalAlignment.Center };
+            var share = new TextBlock { Text = $"({group.Yen / total:P1})", TextLineBounds = TextLineBounds.Tight, VerticalAlignment = VerticalAlignment.Center };
+            foreach (var label in new[] { category, share }) label.SetBinding(TextBlock.ForegroundProperty, new Binding
             {
-                Text = $"{group.Category}    {(kind == EntryKind.Income ? "+" : "−")} ¥{group.Yen:N0}    ({group.Yen / total:P1})",
-                Style = (Style)Application.Current.Resources[kind == EntryKind.Income ? "IncomeAmountStyle" : "ExpenseAmountStyle"],
-                TextWrapping = TextWrapping.Wrap
+                Source = amount, Path = new PropertyPath(nameof(Control.Foreground))
             });
+            row.Children.Add(category);
+            row.Children.Add(amount);
+            row.Children.Add(share);
+            stack.Children.Add(row);
             var progress = new ProgressBar { Minimum = 0, Maximum = 100, Value = (double)(group.Yen / total * 100) };
             Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(progress, $"{group.Category}占比");
             stack.Children.Add(progress);
@@ -205,7 +213,10 @@ public sealed partial class MainWindow : Window
         dialogOpen = true;
         try
         {
-            var dialog = new ContentDialog { XamlRoot = ContentRoot.XamlRoot, Title = "删除账单", Content = $"{entry.DateText} · {entry.Category} · {entry.AmountText}", PrimaryButtonText = "删除", CloseButtonText = "取消", DefaultButton = ContentDialogButton.Close };
+            var details = new StackPanel { Spacing = 12 };
+            details.Children.Add(new TextBlock { Text = $"{entry.DateText} · {entry.Category}" });
+            details.Children.Add(new SignedAmount { Text = entry.AmountValueText, IsIncome = entry.IsIncome });
+            var dialog = new ContentDialog { XamlRoot = ContentRoot.XamlRoot, Title = "删除账单", Content = details, PrimaryButtonText = "删除", CloseButtonText = "取消", DefaultButton = ContentDialogButton.Close };
             if (await dialog.ShowAsync() == ContentDialogResult.Primary) { store.Delete(entry.Id); RefreshCategories(); Refresh(); }
         }
         catch (Exception exception) { ShowError(exception); }

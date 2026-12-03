@@ -51,7 +51,7 @@ powershell.exe -NoProfile -File scripts/Test-Desktop.ps1
 发布目录：
 
 ```powershell
-dotnet publish src/ExpenseTracker.App/ExpenseTracker.App.csproj -c Release -p:Platform=x64 --self-contained false -o artifacts/Expense-tracker-0.1.2-win-x64
+dotnet publish src/ExpenseTracker.App/ExpenseTracker.App.csproj -c Release -p:Platform=x64 --self-contained false -o artifacts/Expense-tracker-0.1.3-win-x64
 ```
 
 ## 目录

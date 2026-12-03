@@ -93,12 +93,16 @@ function Save-Screenshot([string]$Name) {
 }
 
 function Select-Entry([string]$Note = '桌面验证午餐') {
-    $text = Get-Control $Note ([System.Windows.Automation.ControlType]::Text)
-    $walker = [System.Windows.Automation.TreeWalker]::ControlViewWalker
-    $item = $text
-    while ($item -and $item.Current.ControlType -ne [System.Windows.Automation.ControlType]::ListItem) { $item = $walker.GetParent($item) }
-    if (-not $item) { throw 'Entry list item not found.' }
-    Activate-Control $item
+    Wait-For {
+        $text = Find-Control $Note ([System.Windows.Automation.ControlType]::Text)
+        if (-not $text) { return $false }
+        $walker = [System.Windows.Automation.TreeWalker]::ControlViewWalker
+        $item = $text
+        while ($item -and $item.Current.ControlType -ne [System.Windows.Automation.ControlType]::ListItem) { $item = $walker.GetParent($item) }
+        if (-not $item) { return $false }
+        Activate-Control $item
+        $null -ne (Find-Control '删除' ([System.Windows.Automation.ControlType]::Button))
+    } "select entry: $Note" | Out-Null
 }
 
 function Test-WindowChrome {
@@ -157,7 +161,7 @@ try {
     Get-Control '暂无账单' ([System.Windows.Automation.ControlType]::Text) | Out-Null
     Set-Text '搜索账单备注' ''
     Activate-Control (Get-Control '收支统计')
-    Get-Control '餐饮    − ¥1,500    (100.0%)' ([System.Windows.Automation.ControlType]::Text) | Out-Null
+    Get-Control '− ¥1,500' ([System.Windows.Automation.ControlType]::Text) | Out-Null
     Save-Screenshot '04-statistics'
     Activate-Control (Get-Control '数据与备份')
     Get-Control '创建备份' ([System.Windows.Automation.ControlType]::Button) | Out-Null
